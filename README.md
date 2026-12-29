@@ -54,6 +54,20 @@ Lucee doesn't yet support accessing plugins installed at the Server Admin plugin
 
 This plugin relies on the same backend API as the built in `Debugging - Logs` view in the Lucee Admin. If you don't see any logs there, this plugin won't have anything to report on. 
 
+### Threads reader on Java 16+
+
+If the Threads reader reports an error like:
+
+`Unable to make public long[] sun.management.ThreadImpl.getAllThreadIds() accessible: module java.management does not "exports sun.management" to unnamed module`
+
+that is Java 16+ strong module encapsulation, not a plugin bug. The plugin calls `ManagementFactory.getThreadMXBean().getAllThreadIds()` (see `source/cfml/plugins/threads.cfm`), and the bean's implementation class `sun.management.ThreadImpl` is an internal class that the `java.management` module does not export.
+
+Fix: pass this JVM argument to your Lucee server:
+
+`--add-exports java.management/sun.management=ALL-UNNAMED`
+
+e.g. in Tomcat via `JAVA_OPTS`/`setenv.sh`, or via CommandBox server arguments. On Java 11 and earlier the same call only prints an "illegal reflective access" warning, so this usually appears after a JVM upgrade (reported in issue #11).
+
 ## Hacking
 Once installed, all the source cfml and js files can be found under the server or web context, depending where you installed it 
 
